@@ -32,10 +32,11 @@ send({"type": "ready"})
 try:
     # redirect output of the script to the buffer temporarily
     with contextlib.redirect_stdout(output):
-        # Capture the final expression in the same execution, never run it twice.
+        # ast turns the script into a tree so we can change the last expression before running it
         tree = ast.parse(sys.argv[1])
         last = tree.body[-1] if tree.body else None
         if isinstance(last, ast.Expr):
+            # e.g. change x + 1 into _final_value = x + 1 so we can read it later
             tree.body[-1] = ast.Assign(
                 targets=[ast.Name(id="_final_value", ctx=ast.Store())],
                 value=last.value,
@@ -45,6 +46,7 @@ try:
         namespace = {"call_tool": call_tool}
         exec(compile(tree, "<sandbox>", "exec"), namespace)
         value = namespace.get("_final_value")
+        # tell() gives us the position in the buffer, zero means nothing was printed
         if isinstance(last, ast.Expr) and not output.tell() and value is not None:
             print(value)
 

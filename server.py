@@ -124,6 +124,7 @@ async def main(mode: str) -> None:
         catalogue_seconds = None
         if mode == "search":
             started = perf_counter()
+            # the cursor tells us where to start the next page of tools
             cursor = None
             while True:
                 page = await upstream.list_tools(cursor=cursor)
@@ -150,6 +151,7 @@ async def main(mode: str) -> None:
 
             if result.is_error:
                 return {"error": f"Upstream tool {name} reported an error."}
+            # give the script the actual data if available so it can skip parsing text
             if result.structured_content is not None:
                 return {"data": result.structured_content}
 
@@ -162,6 +164,7 @@ async def main(mode: str) -> None:
             }
 
         async def list_tools(_context, params):
+            # update the timer from main so we only log the catalogue fetch once
             nonlocal catalogue_seconds
             timings: dict[str, float] = {}
             if mode == "search":
@@ -232,6 +235,7 @@ async def main(mode: str) -> None:
             )
 
 
+# this is executed when the STDIO MCP client connection is opened in local_agent.py
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(

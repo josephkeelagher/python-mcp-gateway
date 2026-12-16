@@ -1,6 +1,9 @@
+"""Entry point for starting the benchmark for code exec on qwen3"""
+
 import argparse
 import asyncio
 
+from dashboard import preview
 from local_agent import compare
 
 PROMPT = (
@@ -10,7 +13,7 @@ PROMPT = (
     "Return three rows with Pokémon, teammate, teammate usage share, and types."
 )
 
-
+# The default prompt we want to use, we are trying to get QWEN to call 4 tools that provide sizeable responses that chain together here
 RANK_PROMPT = (
     "Use the benchmark tools. Never guess names. Follow these steps in order. "
     "First list formats and select the newest with usage statistics. "
@@ -35,12 +38,24 @@ OVERLAP_PROMPT = (
 
 def main() -> None:
     tasks = {"basic": PROMPT, "overlap": OVERLAP_PROMPT, "rank": RANK_PROMPT}
-    parser = argparse.ArgumentParser(description="Compare MCP modes with Ollama")
+    parser = argparse.ArgumentParser(
+        description="Benchmark MCP vs Code Mode with Ollama"
+    )
     parser.add_argument("--model", default="qwen3:8b")
     parser.add_argument("--mode", choices=["regular", "code", "both"], default="both")
     parser.add_argument("--task", choices=tasks, default="rank")
+    # for previewing the dashboard styling, debug
+    parser.add_argument(
+        "--preview",
+        action="store_true",
+        help="show a previous run without starting Ollama",
+    )
     args = parser.parse_args()
-    asyncio.run(compare(args.model, args.mode, tasks[args.task]))
+    if args.preview:
+        preview()
+        return
+    # start the event loop that runs our async code
+    asyncio.run(compare(args.model, args.mode, tasks[args.task], args.task))
 
 
 if __name__ == "__main__":

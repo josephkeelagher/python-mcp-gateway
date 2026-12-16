@@ -12,7 +12,7 @@ CALL_LIMIT = 10
 SANDBOX_LOCK = asyncio.Lock()
 
 
-# creates a docker container in a separate thread so that MCP connection can stay open
+# run the docker command in another thread so it doesnt block the event loop
 async def docker(*args: str) -> str:
     result = await asyncio.to_thread(
         subprocess.run,
@@ -63,7 +63,7 @@ async def run_python(
         process = None
 
         try:
-            # start docker container in a subprocess and attach to its stdout/stderr
+            # read requests from the worker over stdout and send replies back over stdin
             process = await asyncio.create_subprocess_exec(
                 "docker",
                 "start",
@@ -87,6 +87,7 @@ async def run_python(
                 if timings is not None:
                     timings["docker_startup"] = perf_counter() - startup_started
 
+                # := saves the line and stops the loop when the pipe closes
                 while line := await process.stdout.readline():
                     message = json.loads(line)
 
